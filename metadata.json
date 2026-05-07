@@ -1,0 +1,6 @@
+{
+  "name": "Cargo-Track",
+  "description": "Logistika monitoring tizimi: yuklarni kuzatish, ETA hisoblash va real-vaqtda status yangilanishlari.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

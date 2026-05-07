@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System users (drivers/dispatchers)",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name" },
+        "phone": { "type": "string", "description": "Phone number for login" },
+        "role": { "type": "string", "enum": ["driver", "dispatcher"], "description": "User role" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "role", "createdAt"]
+    },
+    "Cargo": {
+      "title": "Cargo",
+      "description": "Logistics item to be tracked",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Name of the cargo" },
+        "status": { "type": "string", "enum": ["loaded", "in_transit", "delivered"], "description": "Current status" },
+        "currentLat": { "type": "number" },
+        "currentLng": { "type": "number" },
+        "eta": { "type": "string", "description": "Estimated Time of Arrival" },
+        "driverId": { "type": "string", "description": "UID of the driver" },
+        "dispatcherId": { "type": "string", "description": "UID of the dispatcher who created it" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "currentLat", "currentLng", "dispatcherId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/cargo/{cargoId}": {
+      "schema": "Cargo",
+      "description": "Cargo monitoring data"
+    }
+  }
+}

@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.keys().hasAll(['name', 'phone', 'role', 'createdAt']) &&
+               data.keys().size() == 4 &&
+               data.name is string && data.name.size() <= 100 &&
+               data.phone is string && data.phone.size() <= 20 &&
+               data.role in ['driver', 'dispatcher'] &&
+               data.createdAt == request.time;
+      }
+
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && 
+                      incoming().role == existing().role &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().keys().hasAll(['name', 'phone', 'role', 'createdAt']) &&
+                      incoming().keys().size() == 4;
+    }
+
+    // --- Cargo Collection ---
+    match /cargo/{cargoId} {
+      function isValidCargo(data) {
+        return data.keys().hasAll(['title', 'status', 'currentLat', 'currentLng', 'dispatcherId', 'createdAt']) &&
+               data.title is string && data.title.size() <= 200 &&
+               data.status in ['loaded', 'in_transit', 'delivered'] &&
+               data.currentLat is number &&
+               data.currentLng is number &&
+               data.dispatcherId == request.auth.uid &&
+               data.createdAt == request.time;
+      }
+
+      allow read: if isSignedIn();
+      
+      allow create: if isSignedIn() && isValidCargo(incoming());
+      
+      allow update: if isSignedIn() && (
+        // Dispatcher can update anything (e.g. ETA or Title)
+        (existing().dispatcherId == request.auth.uid && (
+          incoming().dispatcherId == existing().dispatcherId &&
+          incoming().createdAt == existing().createdAt
+        )) ||
+        // Driver can only update location and status
+        (incoming().diff(existing()).affectedKeys().hasOnly(['currentLat', 'currentLng', 'status', 'updatedAt']) &&
+         incoming().updatedAt == request.time)
+      );
+      
+      allow delete: if isSignedIn() && existing().dispatcherId == request.auth.uid;
+    }
+  }
+}
